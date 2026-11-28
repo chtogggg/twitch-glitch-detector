@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Подмена curl для стенда (tests/bench): в сеть ничего не уходит.
+
+Telegram (api.telegram.org) - сообщение пишется строкой JSON в $BENCH_DIR/tg.jsonl
+(время, метод, текст или подпись, файл), ответ - как у Telegram «ok».
+Vision (api.openai.com) - ответ по $BENCH_VISION:
+  script - по разметке эталона ($BENCH_CASE): что на кадре в этот момент эфира
+           (сцена) -> ответ, который дала бы модель (таблица ANSWERS ниже);
+  off    - ошибка API: скрипт идёт по пути «vision недоступна» (fail-open);
+  real   - настоящий запрос через настоящий curl (платно, только явно).
+Вопрос и ответ - в $BENCH_DIR/vision.jsonl, первый кадр - в $BENCH_DIR/vision/.
+Заголовки (там ключ OpenAI) и аргументы не пишутся никуда.
+Остальные адреса - ошибка «не удалось найти хост», вызов - в $BENCH_DIR/other.jsonl.
+"""
+import base64
+import json
+import os
+import subprocess
+import sys
+import time
+
+BENCH = os.environ.get("BENCH_DIR", ".")
+NOW = time.time()
+
+# Вопрос vision -> вид, по началу или характерной фразе промпта (тексты - в
+# prompts/*.txt, с 1.28.0: freeze.txt, freeze_clip.txt,
+# game_lost.txt, corruption.txt, low_fps_clip.txt и low_fps_frame.txt).
+KINDS = (
+    ("freeze", "пометила как 'фриз'"),
+    ("clip", "картинка замерла на несколько секунд, игры на кадре нет"),
+    ("game_lost", "почти весь кадр чёрный"),
+    ("corruption", "GLITCH - если на кадре видны технические артефакты"),
+    ("low_fps", "реальная частота смены картинки"),
+    ("low_fps", "Вот последовательность из"),
+    ("minimap", "видна ли на кадрах миникарта игры"),
+)
+
+# Что на кадре (сцена из разметки) -> ответ модели на каждый вид вопроса.
+# Допущение стенда: модель отвечает верно о том, что видно на кадре. Фриз по
+# одному кадру модель не видит - судит по типу содержимого; игрока, который
+# просто стоит, от просадки не отличает (game).
+ANSWERS = {
+    "game":      {"freeze": "REAL_FREEZE GAME", "clip": "LIVE", "game_lost": "NOT_LOST", "corruption": "CUT GAME", "low_fps": "REAL_FREEZE", "minimap": "YES YES YES"},
+    "glitch":    {"freeze": "REAL_FREEZE GAME", "clip": "LIVE", "game_lost": "NOT_LOST", "corruption": "GLITCH GAME", "low_fps": "GLITCH", "minimap": "YES YES YES"},
+    "table":     {"freeze": "STATIC_OK GAME", "clip": "LIVE", "game_lost": "NOT_LOST", "corruption": "CUT GAME", "low_fps": "STATIC_OK", "minimap": "NO YES NO"},
+    "promo":     {"freeze": "REAL_FREEZE NOGAME", "clip": "CLIP", "game_lost": "NOT_LOST", "corruption": "CUT NOGAME", "low_fps": "NO_GAME", "minimap": "NO NO NO"},
+    "black":     {"freeze": "STATIC_OK NOGAME", "clip": "LIVE", "game_lost": "NOT_LOST", "corruption": "CUT NOGAME", "low_fps": "NO_GAME", "minimap": "NO NO NO"},
+    "game_lost": {"freeze": "REAL_FREEZE NOGAME", "clip": "LIVE", "game_lost": "GAME_LOST", "corruption": "CUT NOGAME", "low_fps": "NO_GAME", "minimap": "NO NO NO"},
+    "head_hand": {"freeze": "STATIC_OK NOGAME", "clip": "LIVE", "game_lost": "NOT_LOST", "corruption": "CUT NOGAME", "low_fps": "NO_GAME", "minimap": "NO NO NO"},
+}
+# Кадр для вопроса берётся из буфера за 0,3-3 с до вопроса (buffer_frames):
+# сцену ищем на столько раньше момента вопроса.
+FRAME_LAG = 1.5
+
+
+def jlog(name, rec):
+    with open(os.path.join(BENCH, name), "a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def parse(argv):
+    url, data, form, binary = None, {}, {}, None
+    with_value = {"-X", "--request", "-H", "--header", "-m", "--max-time", "-o", "--output",
+                  "-w", "--write-out", "--connect-timeout", "--retry", "-K", "--config", "-u", "--user"}
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a in ("-d", "--data", "--data-urlencode", "--data-raw"):
+            k, _, v = argv[i + 1].partition("=")
+            data[k] = v
+            i += 2
+        elif a in ("-F", "--form"):
+            k, _, v = argv[i + 1].partition("=")
+            form[k] = v
+            i += 2
+        elif a == "--data-binary":
+            binary = argv[i + 1]
+            i += 2
+        elif a in with_value:
+            i += 2
+        else:
+            if a.startswith("http://") or a.startswith("https://"):
+                url = a
+            i += 1
+    return url, data, form, binary
+
+
+def telegram(url, data, form):
+    method = url.rstrip("/").rsplit("/", 1)[-1]
+    rec = {"t": round(NOW, 3), "method": method}
+    fields = {**data, **form}
+    for k in ("text", "caption"):
+        if k in fields:
+            rec[k] = fields[k]
+    for k in ("photo", "video", "document"):
+        if fields.get(k, "").startswith("@"):
+            rec["file"] = fields[k][1:]
+    jlog("tg.jsonl", rec)
+    print(json.dumps({"ok": True, "result": {"message_id": int(NOW * 1000) % 10**9}}))
+    return 0
+
+
+def case_scene():
+    """Сцена эталона на момент кадра: (позиция эфира, содержимое, свои ответы)."""
+    try:
+        t0 = float(open(os.path.join(BENCH, "t0")).read())
+        case = json.load(open(os.environ["BENCH_CASE"], encoding="utf-8"))
+    except (OSError, ValueError, KeyError):
+        return None, "game", {}
+    pos = NOW - t0 - FRAME_LAG
+    for s in case.get("scenes", []):
+        if s["start"] <= pos < s["end"]:
+            return pos, s["content"], s.get("answers", {})
+    return pos, case.get("content", "game"), {}
+
+
+def real_curl():
+    here = os.path.dirname(os.path.abspath(__file__))
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        p = os.path.join(d, "curl")
+        if d and os.path.abspath(d) != here and os.access(p, os.X_OK):
+            return p
+    return None
+
+
+def vision(argv, binary):
+    prompt, images = "", []
+    try:
+        payload = json.load(open(binary[1:], encoding="utf-8")) if binary and binary.startswith("@") else {}
+        for c in payload["messages"][0]["content"]:
+            if c.get("type") == "text":
+                prompt = c.get("text", "")
+            elif c.get("type") == "image_url":
+                images.append(c["image_url"]["url"])
+    except (OSError, ValueError, KeyError, IndexError, TypeError):
+        pass
+    kind = next((k for k, s in KINDS if s in prompt), "unknown")
+    pos, content, own = case_scene()
+    mode = os.environ.get("BENCH_VISION", "script")
+    frame = ""
+    if images and "," in images[0]:
+        os.makedirs(os.path.join(BENCH, "vision"), exist_ok=True)
+        frame = os.path.join(BENCH, "vision", f"{NOW:.3f}_{os.getpid()}_{kind}.jpg")
+        try:
+            with open(frame, "wb") as f:
+                f.write(base64.b64decode(images[0].split(",", 1)[1]))
+        except (OSError, ValueError):
+            frame = ""
+    rec = {"t": round(NOW, 3), "pos": None if pos is None else round(pos, 1), "kind": kind,
+           "content": content, "images": len(images), "mode": mode, "frame": frame}
+    if mode == "real":
+        cmd = real_curl()
+        if not cmd:
+            rec["answer"] = ""
+            jlog("vision.jsonl", rec)
+            print("curl: настоящий curl не найден", file=sys.stderr)
+            return 2
+        r = subprocess.run([cmd] + argv, capture_output=True, text=True)
+        sys.stdout.write(r.stdout)
+        sys.stderr.write(r.stderr)
+        try:
+            rec["answer"] = json.loads(r.stdout)["choices"][0]["message"]["content"]
+        except (ValueError, KeyError, IndexError, TypeError):
+            rec["answer"] = ""
+        jlog("vision.jsonl", rec)
+        return r.returncode
+    if mode == "off":
+        rec["answer"] = ""
+        jlog("vision.jsonl", rec)
+        print(json.dumps({"error": {"message": "bench: vision выключена (BENCH_VISION=off)", "type": "bench"}}))
+        return 0
+    answer = own.get(kind) or ANSWERS.get(content, ANSWERS["game"]).get(kind, "")
+    rec["answer"] = answer
+    jlog("vision.jsonl", rec)
+    print(json.dumps({"choices": [{"message": {"role": "assistant", "content": answer}, "finish_reason": "stop"}],
+                      "usage": {"prompt_tokens": 0, "completion_tokens": 0}}, ensure_ascii=False))
+    return 0
+
+
+def main():
+    argv = sys.argv[1:]
+    url, data, form, binary = parse(argv)
+    host = (url or "").split("/")[2] if url and url.count("/") >= 2 else ""
+    if host == "api.telegram.org":
+        return telegram(url, data, form)
+    if host == "api.openai.com":
+        return vision(argv, binary)
+    jlog("other.jsonl", {"t": round(NOW, 3), "host": host})
+    print(f"curl: (6) Could not resolve host: {host or '?'} (стенд: сеть закрыта)", file=sys.stderr)
+    return 6
+
+
+sys.exit(main())

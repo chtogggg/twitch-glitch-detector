@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""Подмена streamlink для стенда (tests/bench): адрес «живого эфира» live_server.py.
+
+Эфир идёт, пока не прошла длительность эталона от t0 ($BENCH_DIR/t0, port,
+длительность - $BENCH_DURATION). Иначе - как streamlink у офлайн-канала: ошибка
+в stdout и код 1. Вызовы - в $BENCH_DIR/streamlink.log.
+"""
+import os
+import sys
+import time
+
+bench = os.environ.get("BENCH_DIR", ".")
+now = time.time()
+try:
+    t0 = float(open(os.path.join(bench, "t0")).read())
+    port = int(open(os.path.join(bench, "port")).read())
+    live = now - t0 < float(os.environ.get("BENCH_DURATION", "0")) - 0.5
+except (OSError, ValueError):
+    live = False
+with open(os.path.join(bench, "streamlink.log"), "a") as f:
+    f.write(f"{now:.3f} {'LIVE' if live else 'OFFLINE'}\n")
+if live:
+    print(f"http://127.0.0.1:{port}/live.ts")
+    sys.exit(0)
+print(f"error: No playable streams found on this URL: {sys.argv[-2] if len(sys.argv) > 2 else ''}")
+sys.exit(1)

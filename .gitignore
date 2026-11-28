@@ -1,0 +1,25 @@
+_buffer/
+glitch_events/
+*.log
+.env
+*.env
+*.tgz
+detectors/.supervisor/
+channels.txt
+.channels.*
+dataset/
+# отметки Twitch API в папках каналов (рабочие данные диспетчера)
+.live_hint
+# набор тестов датасета (правило dataset/ выше - для данных каналов)
+!tests/dataset/
+# тестовые видео собирает tests/media/build.sh
+tests/media/*.ts
+tests/media/*.png
+tests/media/*.mp4
+tests/media/.build.*
+# байткод python (models/, tools/yolo/)
+__pycache__/
+# закрытые ссылки (артефакты claude.ai) и прочее локальное - не в git
+local/
+# локальные правила агента для этой установки (люди, сервер, закрытые ссылки)
+CLAUDE.local.md

@@ -1,0 +1,263 @@
+{
+ "date": "2026-11-15",
+ "version": "1.33.0",
+ "git": "v1.33.0-4-g62f8e03-dirty",
+ "vision": "script",
+ "totals": {
+  "tp": 15,
+  "dup": 0,
+  "fp": 0,
+  "fn": 3,
+  "positive": 18,
+  "by_type": {
+   "freeze": {
+    "events": 4,
+    "found": 3,
+    "fp": 0,
+    "latency": [
+     4.2,
+     4.3,
+     5.1
+    ]
+   },
+   "black": {
+    "events": 1,
+    "found": 1,
+    "fp": 0,
+    "latency": [
+     5.6,
+     5.6,
+     5.6
+    ]
+   },
+   "game_lost": {
+    "events": 4,
+    "found": 3,
+    "fp": 0,
+    "latency": [
+     15.2,
+     15.2,
+     15.5
+    ]
+   },
+   "low_fps": {
+    "events": 3,
+    "found": 3,
+    "fp": 0,
+    "latency": [
+     40.5,
+     41.3,
+     42.3
+    ]
+   },
+   "corruption": {
+    "events": 3,
+    "found": 2,
+    "fp": 0,
+    "latency": [
+     10.5,
+     10.6,
+     10.6
+    ]
+   },
+   "no_audio": {
+    "events": 1,
+    "found": 1,
+    "fp": 0,
+    "latency": [
+     20.2,
+     20.2,
+     20.2
+    ]
+   },
+   "too_loud": {
+    "events": 1,
+    "found": 1,
+    "fp": 0,
+    "latency": [
+     3.1,
+     3.1,
+     3.1
+    ]
+   },
+   "head_hand": {
+    "events": 1,
+    "found": 1,
+    "fp": 0,
+    "latency": [
+     0.9,
+     0.9,
+     0.9
+    ]
+   }
+  },
+  "precision": 1.0,
+  "recall": 0.833,
+  "latency_median": 10.6
+ },
+ "cases": {
+  "freeze_2s5": {
+   "status": "пропущен",
+   "latency": [
+    null
+   ]
+  },
+  "freeze_4s": {
+   "status": "найден",
+   "latency": [
+    4.3
+   ]
+  },
+  "freeze_10s": {
+   "status": "найден",
+   "latency": [
+    4.2
+   ]
+  },
+  "black_5s": {
+   "status": "найден",
+   "latency": [
+    5.6
+   ]
+  },
+  "game_lost_quiet": {
+   "status": "найден",
+   "latency": [
+    15.2
+   ]
+  },
+  "game_lost_live": {
+   "status": "найден",
+   "latency": [
+    15.5
+   ]
+  },
+  "game_lost_99": {
+   "status": "найден",
+   "latency": [
+    15.2
+   ]
+  },
+  "game_lost_active": {
+   "status": "пропущен",
+   "latency": [
+    null
+   ]
+  },
+  "lowfps_40": {
+   "status": "найден",
+   "latency": [
+    40.5
+   ]
+  },
+  "lowfps_48j": {
+   "status": "тихо",
+   "latency": []
+  },
+  "lowfps_30": {
+   "status": "найден",
+   "latency": [
+    42.3
+   ]
+  },
+  "lowfps_20": {
+   "status": "найден",
+   "latency": [
+    41.3
+   ]
+  },
+  "corrupt_noise": {
+   "status": "найден",
+   "latency": [
+    10.5
+   ]
+  },
+  "corrupt_drop": {
+   "status": "найден, найден",
+   "latency": [
+    10.6,
+    5.1
+   ]
+  },
+  "corrupt_baked": {
+   "status": "пропущен",
+   "latency": [
+    null
+   ]
+  },
+  "silence_25s": {
+   "status": "найден",
+   "latency": [
+    20.2
+   ]
+  },
+  "loud_6s": {
+   "status": "найден",
+   "latency": [
+    3.1
+   ]
+  },
+  "head_hand": {
+   "status": "найден",
+   "latency": [
+    0.9
+   ]
+  },
+  "normal": {
+   "status": "тихо",
+   "latency": []
+  },
+  "freeze_1s": {
+   "status": "тихо",
+   "latency": []
+  },
+  "black_1s8": {
+   "status": "тихо",
+   "latency": []
+  },
+  "lowfps_52": {
+   "status": "тихо",
+   "latency": []
+  },
+  "lowfps_56": {
+   "status": "тихо",
+   "latency": []
+  },
+  "lowfps_20_short": {
+   "status": "тихо",
+   "latency": []
+  },
+  "silence_10s": {
+   "status": "тихо",
+   "latency": []
+  },
+  "table": {
+   "status": "тихо",
+   "latency": []
+  },
+  "player_idle": {
+   "status": "тихо",
+   "latency": []
+  },
+  "table_anim": {
+   "status": "тихо",
+   "latency": []
+  },
+  "promo_24": {
+   "status": "тихо",
+   "latency": []
+  },
+  "promo_still_x2": {
+   "status": "тихо",
+   "latency": []
+  },
+  "hard_cuts": {
+   "status": "тихо",
+   "latency": []
+  },
+  "dark_scene": {
+   "status": "тихо",
+   "latency": []
+  }
+ }
+}

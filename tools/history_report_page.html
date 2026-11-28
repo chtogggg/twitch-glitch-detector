@@ -1,0 +1,621 @@
+<meta name="dash-one-writer">
+<style>
+.gd { display: grid; gap: var(--cds-gap-lg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); line-height: 1.45; min-width: 0; }
+.gd-head { display: grid; gap: var(--cds-gap-sm); min-width: 0; }
+.gd-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm); }
+.gd-title { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.2; }
+.gd-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-xs); }
+.gd-clear { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); background: none; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); cursor: pointer; }
+.gd-clear:hover { color: var(--color-fg); }
+.gd-lead { margin: 0; max-width: 72ch; }
+.gd-lead b, .gd-note b { font-weight: var(--cds-font-weight-medium); }
+.gd-period { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.gd-num { font-variant-numeric: tabular-nums; }
+.gd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-sm); }
+.gd-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.gd-tile { display: grid; gap: var(--cds-gap-xs); align-content: start; }
+.gd-tile-name { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.gd-tile-val { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.gd-tile-sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.gd-sec { display: grid; gap: var(--cds-gap-sm); }
+.gd-h2 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+.gd-note { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); max-width: 80ch; }
+.gd-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); margin: 0; padding: 0; list-style: none; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.gd-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.gd-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.gd-sw-air { background: var(--cds-chart-muted); opacity: .35; }
+.gd-sw-lo { opacity: .3; }
+.gd-chart { position: relative; min-height: 260px; color: var(--color-fg-muted); }
+.gd-heat { min-height: 380px; }
+.gd-chart svg { display: block; overflow: visible; }
+.gd-tick { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.gd-grid { stroke: var(--cds-chart-grid); stroke-width: 1; }
+.gd-axis { stroke: var(--cds-chart-axis); stroke-width: 1; }
+.gd-rowlab { cursor: pointer; }
+.gd-rowlab-sel { fill: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+.gd-hit { fill: transparent; cursor: pointer; }
+.gd-mark { fill: none; stroke: var(--color-fg); stroke-width: 1; pointer-events: none; }
+.gd-tip { position: absolute; z-index: 2; pointer-events: none; min-width: 120px; max-width: 240px; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-sm); color: var(--color-fg); font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.gd-tip-title { font-weight: var(--cds-font-weight-medium); margin-bottom: 2px; }
+.gd-tip-row { display: flex; align-items: center; gap: 6px; color: var(--cds-text-secondary); }
+.gd-tip-row span:last-child { margin-left: auto; padding-left: 12px; color: var(--color-fg); }
+.gd-wrap { overflow-x: auto; }
+.gd-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+.gd-table th { text-align: right; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.gd-table td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.gd-table th.gd-l, .gd-table td.gd-l { text-align: left; }
+.gd-table td.gd-wrapcell { white-space: normal; min-width: 14ch; }
+.gd-table tbody tr:last-child td { border-bottom: 0; }
+.gd-pick tbody tr { cursor: pointer; }
+.gd-pick tbody tr:hover td { background: color-mix(in srgb, var(--color-fg) 5%, transparent); }
+.gd-table tr.gd-sel td { background: color-mix(in srgb, var(--color-fg) 8%, transparent); font-weight: var(--cds-font-weight-medium); }
+.gd-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--cds-gap-lg); align-items: start; }
+.gd-how { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.gd-how summary { cursor: pointer; color: var(--color-fg); font-size: var(--cds-font-size-body); }
+.gd-how-body { display: grid; gap: var(--cds-gap-sm); padding-top: var(--cds-pad-sm); max-width: 90ch; }
+.gd-how-body p { margin: 0; }
+.gd-how-body h3 { margin: var(--cds-gap-xs) 0 0; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg); }
+.gd-dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px var(--cds-gap-md); margin: 0; }
+.gd-dl dt { color: var(--color-fg); }
+.gd-dl dd { margin: 0; }
+.gd [data-dash-source-state=refreshing] { opacity: .5; }
+@media (max-width: 520px) { .gd-dl { grid-template-columns: 1fr; } .gd-dl dd { margin-bottom: 4px; } }
+</style>
+
+<div class="gd">
+  <header class="gd-head">
+    <div class="gd-bar">
+      <h1 class="gd-title" id="gd-title">Отчёт детектора по каналам</h1>
+      <div class="gd-filter">
+        <select class="dash-select" data-draw="channel-pick" data-source="channels" aria-label="Канал" data-all="Все каналы"></select>
+        <button type="button" class="gd-clear" hidden>Показать все каналы</button>
+      </div>
+    </div>
+    <p class="gd-lead" id="gd-lead">
+      <span class="gd-only-all">По всем каналам</span><span class="gd-only-one" hidden>На канале <b data-draw="ch" data-source="channels" data-field="channel">—</b></span>
+      за период подтверждено проблем: <b class="gd-num" data-draw="ch" data-source="channels" data-field="confirmed" data-fmt="int">—</b>
+      (в чат — <span class="gd-num" data-draw="ch" data-source="channels" data-field="alerts" data-fmt="int">—</span>,
+      без отправки — <span class="gd-num" data-draw="ch" data-source="channels" data-field="muted" data-fmt="int">—</span>)
+      за <b class="gd-num" data-draw="ch" data-source="channels" data-field="air_hours" data-fmt="dec">—</b> ч эфира.
+      <span class="gd-top-kind" hidden>Самый частый тип: <b data-draw="top-kind" data-source="kinds" data-field="kind">—</b>
+      (<span class="gd-num" data-draw="top-kind" data-source="kinds" data-field="confirmed">—</span>).</span>
+      <span class="gd-leader" hidden>Среди каналов с эфиром от <span data-draw="min-hours">—</span> ч больше всего проблем на 100 часов эфира —
+      у <b data-draw="leader" data-source="channels" data-field="channel">—</b>:
+      <b class="gd-num" data-draw="leader" data-source="channels" data-field="per_100h">—</b>.</span>
+    </p>
+    <p class="gd-period">Период:
+      <span data-draw="ch" data-source="channels" data-field="period_from" data-fmt="date">—</span> –
+      <span data-draw="ch" data-source="channels" data-field="period_to" data-fmt="date">—</span>,
+      последний день неполный — до <span data-draw="ch" data-source="channels" data-field="generated" data-fmt="time">—</span>
+      (время сервера, UTC+5).</p>
+  </header>
+
+  <section class="gd-tiles" id="gd-tiles" aria-label="Итоги за период">
+    <div class="gd-card gd-tile" id="gd-tile-confirmed">
+      <div class="gd-tile-name">Подтверждено проблем</div>
+      <div class="gd-tile-val" data-draw="ch" data-source="channels" data-field="confirmed" data-fmt="int">—</div>
+      <div class="gd-tile-sub">в чат <span data-draw="ch" data-source="channels" data-field="alerts" data-fmt="int">—</span>
+        · без отправки <span data-draw="ch" data-source="channels" data-field="muted" data-fmt="int">—</span></div>
+      <div class="gd-tile-sub">за 7 дней <span data-draw="ch" data-source="channels" data-field="confirmed_7d" data-fmt="int">—</span>
+        · за предыдущие 7 дней <span data-draw="ch" data-source="channels" data-field="confirmed_prev7d" data-fmt="int">—</span></div>
+    </div>
+    <div class="gd-card gd-tile" id="gd-tile-air">
+      <div class="gd-tile-name">Эфир под наблюдением, ч</div>
+      <div class="gd-tile-val" data-draw="ch" data-source="channels" data-field="air_hours" data-fmt="dec">—</div>
+      <div class="gd-tile-sub">трансляций <span data-draw="ch" data-source="channels" data-field="broadcasts" data-fmt="int">—</span></div>
+    </div>
+    <div class="gd-card gd-tile" id="gd-tile-rate">
+      <div class="gd-tile-name">Проблем на 100 часов эфира</div>
+      <div class="gd-tile-val" data-draw="ch" data-source="channels" data-field="per_100h" data-fmt="dec">—</div>
+      <div class="gd-tile-sub">не считается, если эфира меньше часа</div>
+    </div>
+    <div class="gd-card gd-tile" id="gd-tile-rejected">
+      <div class="gd-tile-name">Отсеяно проверками</div>
+      <div class="gd-tile-val" data-draw="ch" data-source="channels" data-field="rejected" data-fmt="int">—</div>
+      <div class="gd-tile-sub">пропущено из-за отставания <span data-draw="ch" data-source="channels" data-field="skipped" data-fmt="int">—</span></div>
+    </div>
+    <div class="gd-card gd-tile" id="gd-tile-breaks">
+      <div class="gd-tile-name">Обрывов эфира</div>
+      <div class="gd-tile-val" data-draw="ch" data-source="channels" data-field="breaks" data-fmt="int">—</div>
+      <div class="gd-tile-sub">отставание детектора <span data-draw="ch" data-source="channels" data-field="lag_min" data-fmt="dec">—</span> мин</div>
+    </div>
+  </section>
+
+  <section class="gd-card gd-sec" id="gd-days" data-source="by_day">
+    <h2 class="gd-h2">Подтверждённые проблемы по дням</h2>
+    <ul class="gd-legend">
+      <li><span class="gd-sw" data-swatch="0"></span>Низкий FPS</li>
+      <li><span class="gd-sw" data-swatch="1"></span>Фриз</li>
+      <li><span class="gd-sw" data-swatch="2"></span>Чёрный экран</li>
+      <li><span class="gd-sw" data-swatch="3"></span>Остальные</li>
+    </ul>
+    <p class="gd-note" data-err="by_day daily" hidden>Не удалось загрузить данные.</p>
+    <p class="gd-note gd-none" hidden>За период на этом канале подтверждённых проблем нет.</p>
+    <div class="gd-chart dash-skeleton" data-draw="days-chart" data-label="Подтверждённые проблемы по дням и видам"
+         data-w-other="Остальные" data-w-total="Всего" data-w-air="Эфир, ч">—</div>
+  </section>
+
+  <section class="gd-card gd-sec" id="gd-heat" data-source="daily channels">
+    <h2 class="gd-h2">Каналы по дням</h2>
+    <ul class="gd-legend">
+      <li><span class="gd-sw gd-sw-air"></span>эфир был, проблем нет</li>
+      <li><span class="gd-sw gd-sw-lo" data-swatch="0"></span>мало проблем</li>
+      <li><span class="gd-sw" data-swatch="0"></span>много проблем</li>
+      <li>пусто — эфира не было</li>
+    </ul>
+    <p class="gd-note" data-err="daily channels" hidden>Не удалось загрузить данные.</p>
+    <div class="gd-chart gd-heat dash-skeleton" data-draw="heat" data-label="Подтверждённые проблемы: каналы по дням"
+         data-w-air="Эфир, ч" data-w-confirmed="Подтверждено" data-w-rejected="Отсеяно" data-w-off="эфира не было">—</div>
+    <p class="gd-note">Нажатие на строку оставляет на странице один канал, повторное — возвращает все.</p>
+  </section>
+
+  <section class="gd-card gd-sec" id="gd-channels">
+    <h2 class="gd-h2">Каналы</h2>
+    <p class="gd-note" data-err="channels" hidden>Не удалось загрузить данные.</p>
+    <div class="gd-wrap">
+      <table class="gd-table gd-pick" data-source="channels" data-row-key="channel">
+        <thead><tr>
+          <th class="gd-l" data-field="channel">Канал</th>
+          <th data-field="air_hours">Эфир, ч</th>
+          <th data-field="broadcasts">Трансляций</th>
+          <th data-field="confirmed">Проблем</th>
+          <th data-field="per_100h">На 100 ч</th>
+          <th data-field="alerts">В чат</th>
+          <th data-field="muted">Без отправки</th>
+          <th data-field="rejected">Отсеяно</th>
+          <th data-field="skipped">Пропущено</th>
+          <th data-field="breaks">Обрывов</th>
+        </tr></thead>
+        <tbody data-draw="channels-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="gd-two">
+    <section class="gd-card gd-sec" id="gd-kinds">
+      <h2 class="gd-h2">Виды проблем</h2>
+      <p class="gd-note" data-err="kinds" hidden>Не удалось загрузить данные.</p>
+      <div class="gd-wrap">
+        <table class="gd-table" data-source="kinds" data-row-key="channel,kind">
+          <thead><tr>
+            <th class="gd-l" data-field="kind">Вид</th>
+            <th data-field="confirmed">Подтверждено</th>
+            <th data-field="alerts">В чат</th>
+            <th data-field="muted">Без отправки</th>
+            <th data-field="rejected">Отсеяно</th>
+            <th data-field="skipped">Пропущено</th>
+            <th data-field="problem_min">Длилось, мин</th>
+          </tr></thead>
+          <tbody data-draw="kinds-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="gd-card gd-sec" id="gd-reasons">
+      <h2 class="gd-h2">Почему отсеяно</h2>
+      <p class="gd-note" data-err="reasons" hidden>Не удалось загрузить данные.</p>
+      <div class="gd-wrap">
+        <table class="gd-table" data-source="reasons" data-row-key="channel,kind,reason">
+          <thead><tr>
+            <th class="gd-l" data-field="kind">Вид</th>
+            <th class="gd-l" data-field="reason">Причина</th>
+            <th data-field="count">Отсеяно</th>
+          </tr></thead>
+          <tbody data-draw="reasons-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="gd-card gd-sec" id="gd-recent">
+    <h2 class="gd-h2">Последние подтверждённые проблемы</h2>
+    <p class="gd-note">Показаны последние <span data-draw="recent-limit">—</span>; все строки можно скачать из источника.</p>
+    <p class="gd-note" data-err="alerts" hidden>Не удалось загрузить данные.</p>
+    <div class="gd-wrap">
+      <table class="gd-table" data-source="alerts" data-row-key="channel,event">
+        <thead><tr>
+          <th class="gd-l" data-field="time">Время</th>
+          <th class="gd-l" data-field="channel">Канал</th>
+          <th class="gd-l" data-field="kind">Вид</th>
+          <th class="gd-l" data-field="result">Исход</th>
+          <th data-field="seconds">Длилось</th>
+        </tr></thead>
+        <tbody data-draw="alerts-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="gd-how" id="gd-how">
+    <summary>Как считается</summary>
+    <div class="gd-how-body">
+      <p>Подтверждённая проблема — событие, которое прошло все проверки: ушло алертом в чат или ушло бы, но канал не входит в список каналов с алертами (тогда оно «без отправки»). Отсеянные проверками и пропущенные из-за отставания детектора в это число не входят.</p>
+      <p>Эфир — время, когда детектор видел поток канала. Перерыв короче 10 минут считается обрывом эфира, а не новой трансляцией. Проблем на 100 часов эфира — подтверждённые проблемы, делённые на часы эфира и умноженные на 100.</p>
+      <p>Длительность — от срабатывания до сообщения о восстановлении. В ней почти всё время занимают длинные эпизоды низкого FPS, поэтому сравнивать каналы лучше по числу проблем.</p>
+      <h3>Виды проблем</h3>
+      <dl class="gd-dl">
+        <dt data-kind-name="low_fps">Низкий FPS</dt><dd>картинка обновляется заметно реже обычного</dd>
+        <dt data-kind-name="freeze">Фриз</dt><dd>картинка не меняется 2 секунды и дольше</dd>
+        <dt data-kind-name="blackscreen">Чёрный экран</dt><dd>картинка почти полностью чёрная</dd>
+        <dt data-kind-name="game_lost">Пропала картинка игры</dt><dd>в эфире осталась только вебка</dd>
+        <dt data-kind-name="corruption">Ошибка декодера</dt><dd>потеря пакетов при получении потока</dd>
+        <dt data-kind-name="corruption_visual">Рассыпание картинки</dt><dd>резкий скачок между соседними кадрами</dd>
+        <dt data-kind-name="no_audio">Пропал звук</dt><dd>тишина 20 секунд подряд</dd>
+        <dt data-kind-name="too_loud">Слишком громкий звук</dt><dd>громкость выше порога около 3 секунд</dd>
+        <dt data-kind-name="head_hand">Голова рука</dt><dd>в эфире экран-заглушка</dd>
+      </dl>
+      <h3>Исходы</h3>
+      <dl class="gd-dl">
+        <dt data-result-name="alert">в чат</dt><dd>алерт ушёл в группу</dd>
+        <dt data-result-name="muted">без отправки</dt><dd>проблема подтверждена, но канал не в списке каналов с алертами</dd>
+      </dl>
+      <h3>Причины отсева</h3>
+      <dl class="gd-dl">
+        <dt data-reason-name="NO_GAME">игра не идёт</dt><dd>на экране не игра: пауза, студия, реклама</dd>
+        <dt data-reason-name="LOCAL_NO_GAME">не игра (локальная модель)</dt><dd>то же, но решила модель на сервере, без запроса к vision</dd>
+        <dt data-reason-name="NO_MINIMAP">нет миникарты</dt><dd>нарезка, повтор или заставка</dd>
+        <dt data-reason-name="REPLAY">повтор</dt><dd>идёт повтор момента</dd>
+        <dt data-reason-name="LETTERBOX">ролик с чёрными полосами</dt><dd>вставка другого формата</dd>
+        <dt data-reason-name="SHORT">короткая просадка</dt><dd>низкий FPS длился меньше 10 секунд</dd>
+        <dt data-reason-name="STATIC_OK">законно статичный экран</dt><dd>заставка, таблица, пауза</dd>
+        <dt data-reason-name="CLIP">записанный ролик</dt><dd>стоп-кадр внутри ролика</dd>
+        <dt data-reason-name="REPEAT">кадр уже замирал</dt><dd>один и тот же повторяющийся ролик</dd>
+        <dt data-reason-name="LOW_FPS">низкий FPS вне игры</dt><dd>картинка шла рывками, а не стояла</dd>
+        <dt data-reason-name="GAME_LOST">картинка игры уже пропала</dt><dd>о ней уже был свой алерт</dd>
+        <dt data-reason-name="CUT">монтажная склейка</dt><dd>смена плана, не брак</dd>
+        <dt data-reason-name="LOCAL_NO_BRAK">порчи нет (локальная модель)</dt><dd>модель на сервере не увидела брака</dd>
+        <dt data-reason-name="GLITCH_MEASURED">только замер</dt><dd>рассыпание подтверждено, но алерты этого вида были выключены</dd>
+        <dt data-reason-name="MOVING">картинка движется</dt><dd>фриза нет</dd>
+        <dt data-reason-name="LOW_MOTION">мало движения</dt><dd>картинка живая, но почти неподвижная</dd>
+        <dt data-reason-name="UNKNOWN">причина не записана</dt><dd>в журнале не было кода причины</dd>
+      </dl>
+      <h3>Оговорки</h3>
+      <p>События до версии 1.31.0 восстановлены из журнала сервиса. У пропажи звука, громкого звука и «Голова рука» за это время нет длительности. Исход «без отправки» для версий 1.23–1.25 определён по списку каналов, а не по записи в журнале. События, у которых в журнале не нашлось исхода, в отчёт не попали. Последний день периода неполный. Время — серверное, UTC+5.</p>
+    </div>
+  </details>
+</div>
+
+<script>
+(() => {
+  // Порог эфира для сравнения каналов и длина списка последних проблем.
+  const MIN_HOURS = 10;
+  const RECENT = 40;
+  const SOURCES = ['channels', 'daily', 'kinds', 'reasons', 'alerts'];
+  const KIND_ORDER = ['low_fps', 'freeze', 'blackscreen', 'game_lost', 'corruption', 'corruption_visual', 'no_audio', 'too_loud', 'head_hand'];
+  const SERIES = ['low_fps', 'freeze', 'blackscreen', 'other'];
+
+  dash.calc('by_day', {
+    inputs: ['daily'],
+    title: 'Проблемы по дням и видам',
+    description: 'Подтверждённые проблемы по дням: три частых вида отдельно, остальные шесть сложены в один столбец.',
+    fn: (daily) => daily.map((r) => ({
+      day: r.day, channel: r.channel, air_hours: r.air_hours, confirmed: r.confirmed,
+      low_fps: r.low_fps, freeze: r.freeze, blackscreen: r.blackscreen,
+      other: r.corruption + r.corruption_visual + r.no_audio + r.too_loud + r.head_hand + r.game_lost,
+    })),
+  });
+
+  const loc = d3.formatLocale({decimal: ',', thousands: ' ', grouping: [3], currency: ['', '']});
+  const fInt = loc.format(',d');
+  const fDec = loc.format(',.1f');
+  const pDay = d3.utcParse('%Y-%m-%d');
+  const fDay = d3.utcFormat('%d.%m');
+  const fDate = d3.utcFormat('%d.%m.%Y');
+  const enc = encodeURIComponent;
+  const each = (q, fn) => document.querySelectorAll(q).forEach(fn);
+  const day = (s, f) => { const d = pDay(String(s || '')); return d ? f(d) : '—'; };
+  const FMT = {
+    int: (v) => fInt(v),
+    dec: (v) => fDec(v),
+    date: (v) => day(v, fDate),
+    time: (v) => String(v).slice(11) || '—',
+  };
+  const names = (attr) => {
+    const m = {};
+    each('.gd [' + attr + ']', (e) => { m[e.getAttribute(attr)] = e.textContent.trim(); });
+    return m;
+  };
+  const KIND = names('data-kind-name');
+  const REASON = names('data-reason-name');
+  const RESULT = names('data-result-name');
+  const label = (map, code) => map[code] || code || '—';
+  const dur = (s) => {
+    if (s == null) return '—';
+    const t = Math.round(s), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), ss = String(t % 60).padStart(2, '0');
+    return h ? h + ':' + String(m).padStart(2, '0') + ':' + ss : m + ':' + ss;
+  };
+  const stamp = (t) => { const s = String(t || ''); return s.length >= 16 ? s.slice(8, 10) + '.' + s.slice(5, 7) + ' ' + s.slice(11, 16) : '—'; };
+
+  // Выбранный канал: неизвестное значение фильтра - все каналы.
+  const picked = () => {
+    const c = dash.params().channel;
+    if (!c || c === 'all') return 'all';
+    const g = dash.data('channels');
+    return g.status === 'ok' && !g.data.some((r) => r.channel === c) ? 'all' : c;
+  };
+  const pick = (c) => dash.setParams({channel: c === picked() ? 'all' : c});
+  const where = (el, w) => {
+    if (w == null) el.removeAttribute('data-where');
+    else if (el.getAttribute('data-where') !== w) el.setAttribute('data-where', w);
+  };
+  const topKind = () => {
+    const g = dash.data('kinds');
+    if (g.status !== 'ok') return null;
+    const key = picked();
+    return g.data.filter((r) => r.channel === key && r.confirmed > 0).sort((a, b) => b.confirmed - a.confirmed)[0] || null;
+  };
+  const leader = () => {
+    const g = dash.data('channels');
+    if (g.status !== 'ok') return null;
+    return g.data.filter((r) => r.channel !== 'all' && r.air_hours >= MIN_HOURS && r.per_100h > 0)
+      .sort((a, b) => b.per_100h - a.per_100h)[0] || null;
+  };
+
+  each('.gd [data-swatch]', (e) => { e.style.backgroundColor = dash.colors[+e.dataset.swatch]; });
+  each('.gd-clear', (b) => b.addEventListener('click', () => dash.setParams({channel: 'all'})));
+
+  dash.onData(() => {
+    const key = picked(), one = key !== 'all';
+    const ch = dash.data('channels');
+    const row = ch.status === 'ok' ? ch.data.find((r) => r.channel === key) : null;
+    each('.gd-only-all', (e) => { e.hidden = one; });
+    each('.gd-only-one', (e) => { e.hidden = !one; });
+    each('.gd-clear', (e) => { e.hidden = !one; });
+    each('.gd-top-kind', (e) => { e.hidden = !topKind(); });
+    each('.gd-leader', (e) => { e.hidden = one || !leader(); });
+    each('.gd-none', (e) => { e.hidden = !(one && row && row.confirmed === 0); });
+    each('.gd [data-err]', (e) => { e.hidden = !e.dataset.err.split(' ').some((id) => dash.data(id).status === 'error'); });
+    if (!SOURCES.some((id) => dash.data(id).status === 'loading')) {
+      each('.gd .dash-skeleton', (e) => e.classList.remove('dash-skeleton'));
+    }
+  });
+
+  dash.draw('channel-pick', (sel) => {
+    const g = dash.data('channels');
+    const rows = g.status === 'ok' ? g.data.filter((r) => r.channel !== 'all') : [];
+    rows.sort((a, b) => d3.ascending(a.channel, b.channel));
+    sel.replaceChildren(new Option(sel.dataset.all, 'all'), ...rows.map((r) => new Option(r.channel)));
+    sel.value = picked();
+    sel.onchange = () => dash.setParams({channel: sel.value || 'all'});
+  });
+
+  dash.draw('min-hours', (el) => { el.textContent = fInt(MIN_HOURS); });
+  dash.draw('recent-limit', (el) => { el.textContent = fInt(RECENT); });
+
+  // Одно значение из строки выбранного канала.
+  dash.draw('ch', (el) => {
+    const g = dash.data('channels'), key = picked();
+    where(el, 'channel=' + enc(key));
+    const row = g.status === 'ok' ? g.data.find((r) => r.channel === key) : null;
+    const v = row ? row[el.dataset.field] : null;
+    el.textContent = v == null ? '—' : (FMT[el.dataset.fmt] || String)(v);
+  });
+
+  dash.draw('top-kind', (el) => {
+    const r = topKind();
+    where(el, r ? 'channel=' + enc(r.channel) + '&kind=' + enc(r.kind) : null);
+    el.textContent = !r ? '—' : el.dataset.field === 'kind' ? label(KIND, r.kind) : fInt(r.confirmed);
+  });
+
+  dash.draw('leader', (el) => {
+    const r = leader();
+    where(el, r ? 'channel=' + enc(r.channel) : null);
+    el.textContent = !r ? '—' : el.dataset.field === 'channel' ? r.channel : fDec(r.per_100h);
+  });
+
+  // Общие части рисунков.
+  const textWidth = (svg, words) => {
+    const t = svg.append('text').attr('class', 'gd-tick');
+    let w = 0;
+    for (const s of words) { t.text(s); w = Math.max(w, t.node().getComputedTextLength()); }
+    t.remove();
+    return Math.ceil(w) || 0;
+  };
+  const tipBox = (el) => {
+    const tip = document.createElement('div');
+    tip.className = 'gd-tip';
+    tip.hidden = true;
+    el.append(tip);
+    return tip;
+  };
+  const tipRow = (name, value, color) => {
+    const row = document.createElement('div');
+    row.className = 'gd-tip-row';
+    if (color) {
+      const sw = document.createElement('span');
+      sw.className = 'gd-sw';
+      sw.style.backgroundColor = color;
+      row.append(sw);
+    }
+    const a = document.createElement('span'), b = document.createElement('span');
+    a.textContent = name;
+    b.textContent = value;
+    row.append(a, b);
+    return row;
+  };
+  const tipTitle = (text) => {
+    const t = document.createElement('div');
+    t.className = 'gd-tip-title';
+    t.textContent = text;
+    return t;
+  };
+  const tipPlace = (tip, el, x, y) => {
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight, W = el.clientWidth;
+    tip.style.left = Math.max(0, Math.min(W - w, x - w / 2)) + 'px';
+    tip.style.top = (y - h - 10 < 0 ? y + 14 : y - h - 10) + 'px';
+  };
+  const dayTicks = (svg, days, x, y) => {
+    const step = Math.max(1, Math.ceil((textWidth(svg, ['00.00']) + 10) / (x.step() || 1)));
+    svg.append('g').selectAll('text').data(days.filter((d, i) => (days.length - 1 - i) % step === 0)).join('text')
+      .attr('class', 'gd-tick').attr('text-anchor', 'middle')
+      .attr('x', (d) => x(d) + x.bandwidth() / 2).attr('y', y).text((d) => day(d, fDay));
+  };
+
+  dash.draw('days-chart', (el) => {
+    const g = dash.data('by_day');
+    const W = el.clientWidth;
+    el.replaceChildren();
+    if (g.status !== 'ok' || !g.data || !g.data.length || W < 50) { el.textContent = '—'; return; }
+    const key = picked();
+    const days = g.data.filter((r) => r.channel === 'all').map((r) => r.day).sort();
+    const own = new Map(g.data.filter((r) => r.channel === key).map((r) => [r.day, r]));
+    const rows = days.map((d) => own.get(d) || {day: d, air_hours: 0, confirmed: 0, low_fps: 0, freeze: 0, blackscreen: 0, other: 0});
+    const names = {low_fps: label(KIND, 'low_fps'), freeze: label(KIND, 'freeze'), blackscreen: label(KIND, 'blackscreen'), other: el.dataset.wOther};
+    const H = 260;
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', el.dataset.label);
+    const y = d3.scaleLinear().domain([0, Math.max(4, d3.max(rows, (r) => r.confirmed) || 0)]).nice(4);
+    const ticks = y.ticks(4).filter(Number.isInteger);
+    const half = Math.ceil(textWidth(svg, ['00.00']) / 2);
+    const m = {t: 10, r: half, b: 24, l: Math.max(textWidth(svg, ticks.map(fInt)) + 8, half)};
+    y.range([H - m.b, m.t]);
+    const x = d3.scaleBand().domain(days).range([m.l, W - m.r]).paddingInner(0.2);
+    svg.append('g').selectAll('line').data(ticks).join('line')
+      .attr('class', (t) => t === 0 ? 'gd-axis' : 'gd-grid').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y);
+    svg.append('g').selectAll('text').data(ticks).join('text')
+      .attr('class', 'gd-tick').attr('text-anchor', 'end').attr('x', m.l - 6).attr('y', y).attr('dy', '0.32em').text(fInt);
+    dayTicks(svg, days, x, H - 6);
+    const bars = svg.append('g');
+    rows.forEach((r) => {
+      let base = 0;
+      SERIES.forEach((s, i) => {
+        const v = r[s] || 0;
+        if (!v) return;
+        const y0 = y(base), y1 = y(base + v);
+        base += v;
+        bars.append('rect').attr('x', x(r.day)).attr('width', x.bandwidth())
+          .attr('y', y1).attr('height', Math.max(1, y0 - y1 - (y0 - y1 > 3 ? 1 : 0))).attr('rx', 1.5)
+          .style('fill', dash.colors[i]);
+      });
+    });
+    const tip = tipBox(el);
+    const at = (ev) => {
+      const [px] = d3.pointer(ev, svg.node());
+      return rows[Math.max(0, Math.min(rows.length - 1, Math.floor((px - m.l) / (x.step() || 1))))];
+    };
+    svg.append('rect').attr('class', 'gd-hit').style('cursor', 'default')
+      .attr('x', m.l).attr('y', m.t).attr('width', Math.max(0, W - m.l - m.r)).attr('height', H - m.t - m.b)
+      .on('pointermove pointerdown', (ev) => {
+        const r = at(ev);
+        tip.replaceChildren(tipTitle(day(r.day, fDate)));
+        SERIES.forEach((s, i) => { if (r[s]) tip.append(tipRow(names[s], fInt(r[s]), dash.colors[i])); });
+        tip.append(tipRow(el.dataset.wTotal, fInt(r.confirmed)), tipRow(el.dataset.wAir, fDec(r.air_hours)));
+        tipPlace(tip, el, x(r.day) + x.bandwidth() / 2, y(r.confirmed));
+      })
+      .on('pointerleave', () => { tip.hidden = true; });
+  });
+
+  dash.draw('heat', (el) => {
+    const d = dash.data('daily'), c = dash.data('channels');
+    const W = el.clientWidth;
+    el.replaceChildren();
+    if (d.status !== 'ok' || c.status !== 'ok' || !d.data.length || W < 50) { el.textContent = '—'; return; }
+    const key = picked();
+    const days = d.data.filter((r) => r.channel === 'all').map((r) => r.day).sort();
+    const chans = c.data.filter((r) => r.channel !== 'all')
+      .sort((a, b) => b.confirmed - a.confirmed || b.air_hours - a.air_hours).map((r) => r.channel);
+    const cells = d.data.filter((r) => r.channel !== 'all');
+    const byKey = new Map(cells.map((r) => [r.channel + '|' + r.day, r]));
+    const RH = 20, top = 4, bottom = 24;
+    const H = top + chans.length * RH + bottom;
+    const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', el.dataset.label);
+    const half = Math.ceil(textWidth(svg, ['00.00']) / 2);
+    const ml = Math.min(textWidth(svg, chans) + 10, Math.floor(W * 0.45));
+    const x = d3.scaleBand().domain(days).range([ml, W - half]);
+    const step = x.step() || 1;
+    const gap = step > 6 ? 2 : 1;
+    const max = d3.max(cells, (r) => r.confirmed) || 1;
+    const op = d3.scaleSqrt().domain([1, Math.max(2, max)]).range([0.3, 1]);
+    svg.append('g').selectAll('text').data(chans).join('text')
+      .attr('class', (n) => 'gd-tick gd-rowlab' + (n === key ? ' gd-rowlab-sel' : ''))
+      .attr('text-anchor', 'end').attr('x', ml - 8).attr('y', (n, i) => top + i * RH + RH / 2).attr('dy', '0.32em')
+      .text((n) => n).on('click', (ev, n) => pick(n));
+    svg.append('g').selectAll('rect').data(cells.filter((r) => x(r.day) != null && chans.includes(r.channel))).join('rect')
+      .attr('x', (r) => x(r.day)).attr('y', (r) => top + chans.indexOf(r.channel) * RH + 1)
+      .attr('width', Math.max(1, step - gap)).attr('height', RH - 2).attr('rx', 2)
+      .style('fill', (r) => r.confirmed > 0 ? dash.colors[0] : 'var(--cds-chart-muted)')
+      .style('fill-opacity', (r) => r.confirmed > 0 ? op(r.confirmed) : 0.35);
+    dayTicks(svg, days, x, H - 6);
+    const mark = svg.append('rect').attr('class', 'gd-mark').attr('rx', 2).attr('width', Math.max(1, step - gap)).attr('height', RH - 2).attr('visibility', 'hidden');
+    const tip = tipBox(el);
+    const at = (ev) => {
+      const [px, py] = d3.pointer(ev, svg.node());
+      return [Math.max(0, Math.min(days.length - 1, Math.floor((px - ml) / step))), Math.max(0, Math.min(chans.length - 1, Math.floor((py - top) / RH)))];
+    };
+    svg.append('rect').attr('class', 'gd-hit')
+      .attr('x', ml).attr('y', top).attr('width', Math.max(0, W - half - ml)).attr('height', chans.length * RH)
+      .on('pointermove pointerdown', (ev) => {
+        const [i, j] = at(ev);
+        const r = byKey.get(chans[j] + '|' + days[i]);
+        mark.attr('x', x(days[i])).attr('y', top + j * RH + 1).attr('visibility', 'visible');
+        tip.replaceChildren(tipTitle(chans[j]), tipRow(day(days[i], fDate), ''));
+        if (r) tip.append(tipRow(el.dataset.wAir, fDec(r.air_hours)), tipRow(el.dataset.wConfirmed, fInt(r.confirmed)), tipRow(el.dataset.wRejected, fInt(r.rejected)));
+        else tip.append(tipRow(el.dataset.wOff, ''));
+        tipPlace(tip, el, x(days[i]) + step / 2, top + j * RH);
+      })
+      .on('pointerleave', () => { tip.hidden = true; mark.attr('visibility', 'hidden'); })
+      .on('click', (ev) => pick(chans[at(ev)[1]]));
+  });
+
+  // Таблицы.
+  const cell = (text, cls) => {
+    const e = document.createElement('td');
+    e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  };
+  const num = (v, f) => cell(v == null ? '—' : f(v));
+
+  dash.draw('channels-rows', (tb) => {
+    const g = dash.data('channels'), key = picked();
+    tb.replaceChildren();
+    if (g.status !== 'ok') return;
+    g.data.filter((r) => r.channel !== 'all').sort((a, b) => b.confirmed - a.confirmed || b.air_hours - a.air_hours).forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = enc(r.channel);
+      if (r.channel === key) tr.className = 'gd-sel';
+      tr.append(cell(r.channel, 'gd-l'), num(r.air_hours, fDec), num(r.broadcasts, fInt), num(r.confirmed, fInt), num(r.per_100h, fDec),
+        num(r.alerts, fInt), num(r.muted, fInt), num(r.rejected, fInt), num(r.skipped, fInt), num(r.breaks, fInt));
+      tr.addEventListener('click', () => pick(r.channel));
+      tb.append(tr);
+    });
+  });
+
+  dash.draw('kinds-rows', (tb) => {
+    const g = dash.data('kinds'), key = picked();
+    tb.replaceChildren();
+    if (g.status !== 'ok') return;
+    const order = (k) => { const i = KIND_ORDER.indexOf(k); return i < 0 ? KIND_ORDER.length : i; };
+    g.data.filter((r) => r.channel === key).sort((a, b) => order(a.kind) - order(b.kind)).forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = enc(r.channel) + ',' + enc(r.kind);
+      tr.append(cell(label(KIND, r.kind), 'gd-l'), num(r.confirmed, fInt), num(r.alerts, fInt), num(r.muted, fInt),
+        num(r.rejected, fInt), num(r.skipped, fInt), num(r.problem_min || null, fDec));
+      tb.append(tr);
+    });
+  });
+
+  dash.draw('reasons-rows', (tb) => {
+    const g = dash.data('reasons'), key = picked();
+    tb.replaceChildren();
+    if (g.status !== 'ok') return;
+    g.data.filter((r) => r.channel === key).sort((a, b) => b.count - a.count).forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = [r.channel, r.kind, r.reason].map(enc).join(',');
+      tr.append(cell(label(KIND, r.kind), 'gd-l'), cell(label(REASON, r.reason), 'gd-l gd-wrapcell'), num(r.count, fInt));
+      tb.append(tr);
+    });
+  });
+
+  dash.draw('alerts-rows', (tb) => {
+    const g = dash.data('alerts'), key = picked();
+    tb.replaceChildren();
+    if (g.status !== 'ok') return;
+    g.data.filter((r) => key === 'all' || r.channel === key).sort((a, b) => d3.descending(a.time, b.time)).slice(0, RECENT).forEach((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = enc(r.channel) + ',' + enc(r.event);
+      tr.append(cell(stamp(r.time), 'gd-l'), cell(r.channel, 'gd-l'), cell(label(KIND, r.kind), 'gd-l'), cell(label(RESULT, r.result), 'gd-l'), cell(dur(r.seconds)));
+      tb.append(tr);
+    });
+  });
+})();
+</script>

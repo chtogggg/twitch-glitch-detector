@@ -1,0 +1,56 @@
+# systemd-юнит для twitch-glitch-detector.sh
+# Версия: 2.0.0 (одна на все файлы проекта)
+#
+# Один сервис на все каналы: список - в /opt/glitch-detector/channels.txt, по каналу
+# на строку ("канал [качество]"). Скрипт сам запускает проверку на каждый
+# канал и сам подхватывает правки файла (раз в 30 с, или сразу:
+# sudo systemctl reload twitch-glitch-detector).
+# Что сейчас проверяется: bash /opt/glitch-detector/twitch-glitch-detector.sh --status
+#
+# Установка (см. README, раздел "Запуск как сервис"):
+#   echo "dota2_paragon_ru 720p60" > /opt/glitch-detector/channels.txt
+#   sudo cp twitch-glitch-detector.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now twitch-glitch-detector
+#
+# Комментарии в unit-файлах - только на отдельных строках: "#" после
+# значения systemd считает частью значения.
+
+[Unit]
+Description=Twitch glitch detector (список каналов)
+# streamlink/ffmpeg/curl нужна сеть - при загрузке не стартуем раньше неё
+# (если сеть всё же поднимется позже, скрипт и так ретраит сам).
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=debian
+# Папки каналов (detectors/<канал>/), файл списка по умолчанию и общий
+# эталон «Голова рука» (head_hand_ref.jpg) - относительно этой папки.
+WorkingDirectory=/opt/glitch-detector
+# streamlink стоит через pipx -> ~/.local/bin, а у сервисов systemd
+# минимальный PATH без него: без этой строки stream_url() молча вернёт
+# пусто и скрипт будет вечно считать каналы офлайн.
+EnvironmentFile=/etc/glitch-detector/env
+Environment=PATH=/home/debian/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# Через bash явно - как и при ручном запуске, не зависит от +x на файле.
+ExecStart=/bin/bash /opt/glitch-detector/twitch-glitch-detector.sh --channels /opt/glitch-detector/channels.txt
+# reload - перечитать список каналов сразу, ничего не перезапуская.
+ExecReload=/bin/kill -HUP $MAINPID
+# Скрипт рассчитан работать вечно - любой его выход (кроме
+# systemctl stop) = перезапуск. Упавший отдельный канал скрипт
+# перезапускает сам, не трогая остальные; каждый старт канала шлёт в
+# Telegram "Детектор запущен", так что цикл падений будет виден в группе.
+Restart=always
+RestartSec=15
+# По умолчанию и так control-group, но пусть будет явно: на stop/restart
+# systemd гасит ВСЕ процессы сервиса - все каналы, их ffmpeg и streamlink.
+KillMode=control-group
+TimeoutStopSec=30
+# Имя в journalctl вместо безликого "bash[PID]"; строки каналов внутри
+# помечены [канал].
+SyslogIdentifier=glitch-detector
+
+[Install]
+WantedBy=multi-user.target
